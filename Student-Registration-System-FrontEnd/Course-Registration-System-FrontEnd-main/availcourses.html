@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Management</title>
+    <script type="text/javascript" src="myscript.js"></script>
+
+    <style>
+        body {
+            padding: 50px;
+            font-family: Arial, sans-serif;
+        }
+
+        table {
+            margin: 0 auto;
+            border-collapse: collapse;
+            background-color: black;
+        }
+
+        th {
+            background-color: lightblue;
+            padding: 10px;
+            text-align: center;
+        }
+
+        td {
+            background-color: aliceblue;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th, td {
+            border: 1px solid black;
+        }
+    </style>
+</head>
+<body>
+    <table>
+        <thead>
+            <tr>
+                <th width="100">Course Id</th>
+                <th width="150">Course Name</th>
+                <th width="150">Trainer</th>
+                <th width="140">Duration in weeks</th>
+            </tr>
+        </thead>
+        <tbody id="coursetable"></tbody>
+    </table>
+
+    <script type="text/javascript">
+        window.onload = function(){
+            showCourses();
+        };
+    </script>
+</body>
+</html>

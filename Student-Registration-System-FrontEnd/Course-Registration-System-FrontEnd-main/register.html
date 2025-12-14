@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register a course</title>
+    <style>
+        body {
+            background-color: black;
+            text-align: center; 
+            font-family: Arial, sans-serif;
+        }
+
+        form {
+            margin: auto;
+            padding: 20px;
+            width: 400px; 
+            background-color: #fff;
+            border-radius: 8px;
+        }
+
+        input, select, button {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            margin-left: 20px;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white; 
+            font-weight: bold;
+            font-size: medium;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background-color: #104212; 
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .success {
+            background-color: green;
+        }
+
+        .error {
+            background-color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1 style="color: yellow;">Kickstart with an exciting course</h1>
+
+    <form id="registrationForm">
+        <label for="name">Enter your name:</label>
+        <input type="text" id="name" name="name" required>
+
+        <label for="email">Enter your emailId:</label>
+        <input type="email" id="email" name="emailId" required>
+
+        <label for="course">Choose a Course:</label>
+        <select id="course" name="course" required>
+            <option value="">-- Select a Course --</option>
+            <option value="C001">C001</option>
+            <option value="C002">C002</option>
+            <option value="C003">C003</option>
+        </select>
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <div id="message"></div>
+
+    <script>
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            e.preventDefault(); // Prevent default form submission
+
+            // Get form data
+            const formData = {
+                name: document.getElementById('name').value,
+                emailId: document.getElementById('email').value,
+                course: {
+                    id: document.getElementById('course').value
+                }
+            };
+
+            // Send POST request with JSON
+            fetch('http://localhost:8080/api/courses/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.text())
+            .then(data => {
+                // Show success message
+                document.getElementById('message').textContent = data;
+                document.getElementById('message').className = 'success';
+                document.getElementById('registrationForm').reset();
+                
+
+            })
+            .catch(error => {
+                document.getElementById('message').textContent = "Error: " + error.message;
+                document.getElementById('message').className = 'error';
+            });
+        });
+    </script>
+</body>
+</html>

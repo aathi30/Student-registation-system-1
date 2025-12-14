@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login & Signup</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      width: 320px;
+    }
+    h2 { text-align: center; margin-bottom: 20px; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+    .form-group input { width: 100%; padding: 8px; box-sizing: border-box; }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover { background: #0056b3; }
+    .toggle-link { text-align: center; margin-top: 10px; cursor: pointer; color: #007bff; }
+    .toggle-link:hover { text-decoration: underline; }
+    .message { text-align: center; margin-top: 10px; font-weight: bold; }
+    .error { color: red; }
+    .success { color: green; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Login Form -->
+  <div id="loginForm">
+    <h2>Login</h2>
+    <div class="form-group">
+      <label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" required />
+    </div>
+    <div class="form-group">
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" required />
+    </div>
+    <button onclick="login()">Login</button>
+    <div class="toggle-link" onclick="toggleForm()">Don't have an account? Sign up</div>
+    <div id="loginMessage" class="message"></div>
+  </div>
+
+  <!-- Signup Form -->
+  <div id="signupForm" style="display:none;">
+    <h2>Sign Up</h2>
+    <div class="form-group">
+      <label for="signupName">Name</label>
+      <input type="text" id="signupName" required />
+    </div>
+    <div class="form-group">
+      <label for="signupEmail">Email</label>
+      <input type="email" id="signupEmail" required />
+    </div>
+    <div class="form-group">
+      <label for="signupPassword">Password</label>
+      <input type="password" id="signupPassword" required />
+    </div>
+    <button onclick="signup()">Sign Up</button>
+    <div class="toggle-link" onclick="toggleForm()">Already have an account? Login</div>
+    <div id="signupMessage" class="message"></div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "http://localhost:8080/api"; // single base used elsewhere in the project
+
+function isValidEmail(email) {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+}
+
+function toggleForm() {
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  loginForm.style.display = loginForm.style.display === 'none' ? 'block' : 'none';
+  signupForm.style.display = signupForm.style.display === 'none' ? 'block' : 'none';
+}
+
+// utility to safely parse JSON or fallback to text
+async function parseResponseBody(response) {
+  const ct = response.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    return await response.json();
+  }
+  return await response.text();
+}
+
+// Normalize role strings so checks later are robust
+function normalizeRole(role) {
+  if (!role) return 'user';
+  const r = String(role).toLowerCase();
+  if (r.includes('admin')) return 'admin';
+  return r.includes('role_') ? r.replace('role_', '') : r;
+}
+
+// Try multiple common login/signup endpoints so the frontend is tolerant to backend naming
+const LOGIN_PATHS = ['/users/login', '/auth/login', '/login'];
+const SIGNUP_PATHS = ['/users/signup', '/auth/signup', '/signup'];
+
+async function tryPostPaths(paths, payload) {
+  let lastErr = null;
+  for (const p of paths) {
+    try {
+      const res = await fetch(API_BASE + p, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      // return the response object to caller for handling (ok or not)
+      return { path: p, response: res };
+    } catch (err) {
+      lastErr = err;
+      // try next
+    }
+  }
+  throw lastErr || new Error('No endpoints available');
+}
+
+async function login() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  const messageDiv = document.getElementById('loginMessage');
+  messageDiv.className = 'message';
+
+  if (!email || !password) {
+    messageDiv.textContent = 'Please fill in all fields.';
+    messageDiv.classList.add('error');
+    return;
+  }
+
+  if (!isValidEmail(email)) {
+    messageDiv.textContent = 'Please enter a valid email address.';
+    messageDiv.classList.add('error');
+    return;
+  }
+
+  messageDiv.textContent = 'Logging in...';
+
+  try {
+    const { path, response } = await tryPostPaths(LOGIN_PATHS, { email, password });
+
+    const body = await parseResponseBody(response);
+
+    if (!response.ok) {
+      // server returned an error message either as text or json
+      const msg = typeof body === 'string' ? body : (body.message || JSON.stringify(body));
+      messageDiv.textContent = msg || `Login failed (endpoint ${path})`;
+      messageDiv.classList.add('error');
+      return;
+    }
+
+    // Response OK - body may be text or JSON. Favor JSON with common fields.
+    let user;
+    if (typeof body === 'string') {
+      // backend returned simple success text, still save minimal info
+      user = { name: '', email, role: 'user' };
+    } else {
+      // try common shapes: { email, name, role, token } or { user: {...}, token }
+      if (body.user && typeof body.user === 'object') {
+        user = body.user;
+        if (body.token) user.token = body.token;
+      } else {
+        user = body;
+      }
+    }
+
+    // Save user info (be tolerant to missing fields)
+    if (user.email) sessionStorage.setItem('userEmail', user.email);
+    else sessionStorage.setItem('userEmail', email);
+    if (user.name) sessionStorage.setItem('userName', user.name);
+    if (user.token) sessionStorage.setItem('authToken', user.token);
+    sessionStorage.setItem('userRole', normalizeRole(user.role));
+
+    messageDiv.textContent = 'Login successful! Redirecting...';
+    messageDiv.classList.add('success');
+
+    // Redirect based on normalized role
+    setTimeout(() => {
+      const role = sessionStorage.getItem('userRole') || 'user';
+      if (role === 'admin') {
+        window.location.href = 'admin.html';
+      } else {
+        window.location.href = 'index.html';
+      }
+    }, 800);
+
+  } catch (error) {
+    messageDiv.textContent = 'Network error: ' + (error && error.message ? error.message : error);
+    messageDiv.classList.add('error');
+  }
+}
+
+async function signup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value.trim();
+  const messageDiv = document.getElementById('signupMessage');
+  messageDiv.className = 'message';
+
+  if (!name || !email || !password) {
+    messageDiv.textContent = 'Please fill in all fields.';
+    messageDiv.classList.add('error');
+    return;
+  }
+
+  if (!isValidEmail(email)) {
+    messageDiv.textContent = 'Please enter a valid email address.';
+    messageDiv.classList.add('error');
+    return;
+  }
+
+  messageDiv.textContent = 'Registering...';
+
+  try {
+    const { path, response } = await tryPostPaths(SIGNUP_PATHS, { name, email, password });
+    const body = await parseResponseBody(response);
+    if (!response.ok) {
+      const msg = typeof body === 'string' ? body : (body.message || JSON.stringify(body));
+      messageDiv.textContent = msg || `Signup failed (endpoint ${path})`;
+      messageDiv.classList.add('error');
+      return;
+    }
+
+    messageDiv.textContent = 'Signup successful! You can login now.';
+    messageDiv.classList.add('success');
+    setTimeout(toggleForm, 900);
+
+  } catch (error) {
+    messageDiv.textContent = 'Network error: ' + (error && error.message ? error.message : error);
+    messageDiv.classList.add('error');
+  }
+}
+</script>
+
+</body>
+</html>

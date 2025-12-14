@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update a Course</title>
+    <style>
+        body {
+            background-color: black;
+            text-align: center; 
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        h1 {
+            color: yellow;
+        }
+
+        form {
+            margin: auto;
+            padding: 20px;
+            width: 400px; 
+            background-color: #fff;
+            border-radius: 10px;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            margin-left: 20px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 90%;
+            padding: 10px;
+            margin: 5px auto 10px auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: block;
+        }
+
+        button {
+            width: 90%;
+            padding: 10px;
+            margin: 20px auto 10px auto;
+            background-color: #4CAF50;
+            color: white; 
+            font-weight: bold;
+            font-size: medium;
+            cursor: pointer; 
+            border: none;
+            border-radius: 5px;
+            display: block;
+        }
+
+        button:hover {
+            background-color: #104212; 
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .success {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .error {
+            background-color: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Update Course</h1>
+
+    <form id="updateCourseForm">
+        <label for="courseId">Course ID:</label>
+        <input type="text" id="courseId" name="courseId" required>
+
+        <label for="courseName">Course Name:</label>
+        <input type="text" id="courseName" name="courseName" required>
+
+        <label for="trainer">Trainer Name:</label>
+        <input type="text" id="trainer" name="trainer" required>
+
+        <label for="durationInWeeks">Duration:</label>
+        <select id="durationInWeeks" name="durationInWeeks" required>
+            <option value="">-- Select Duration --</option>
+            <option value="1">1 week</option>
+            <option value="2">2 weeks</option>
+            <option value="3">3 weeks</option>
+            <option value="4">4 weeks</option>
+            <option value="5">5 weeks</option>
+            <option value="6">6 weeks</option>
+            <option value="8">8 weeks</option>
+            <option value="12">12 weeks</option>
+        </select>
+
+        <button type="submit">Update Course</button>
+    </form>
+
+
+
+    <h1>Deletete Course</h1>
+
+    <form id="DeleteCourseForm">
+        <label for="courseId">Course ID:</label>
+        <input type="text" id="coursesId" name="courseId" required>
+
+        <button type="submit">Delete Course</button>
+
+    </form>
+    <script>
+    const deleteForm = document.getElementById('DeleteCourseForm');
+
+    deleteForm.addEventListener('submit', function(event) {
+    event.preventDefault();
+
+    const delId = document.getElementById('coursesId').value;
+
+    // Send DELETE request to backend
+    fetch(`http://localhost:8080/api/courses/delete/${delId}`, {
+    method: 'DELETE'
+    })
+    .then(response => {
+    if (response.ok) {
+    return response.text();
+    } else {
+    throw new Error("Failed to delete course");
+    }
+    })
+    .then(data => {
+    messageDiv.textContent = data;
+    messageDiv.className = 'success';
+
+    deleteForm.reset();
+    })
+    .catch(error => {
+    messageDiv.textContent = 'Error: ' + error.message;
+    messageDiv.className = 'error';
+    });
+    });
+
+    </script>
+
+        <div id="message"></div>
+
+    <script>
+        const form = document.getElementById('updateCourseForm');
+        const messageDiv = document.getElementById('message');
+
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            // Get form values
+            const courseId = document.getElementById('courseId').value;
+            const courseName = document.getElementById('courseName').value;
+            const trainer = document.getElementById('trainer').value;
+            const durationInWeeks = parseInt(document.getElementById('durationInWeeks').value);
+
+            // Create course object matching backend entity property names
+            const courseData = {
+                id: courseId,              // Changed from courseId
+                name: courseName,          // Changed from courseName
+                trainer: trainer,
+                durationInWeeks: durationInWeeks
+            };
+
+            // Send PUT request
+            fetch('http://localhost:8080/api/courses/update', {  // Fixed URL (lowercase)
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(courseData)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.text();
+                } else {
+                    throw new Error('Failed to update course');
+                }
+            })
+            .then(data => {
+                messageDiv.textContent = data;
+                messageDiv.className = 'success';
+                
+                // Reset form after successful update
+                form.reset();
+            })
+            .catch(error => {
+                messageDiv.textContent = 'Error: ' + error.message;
+                messageDiv.className = 'error';
+            });
+        });
+
+
+
+    </script>
+</body>
+</html>
